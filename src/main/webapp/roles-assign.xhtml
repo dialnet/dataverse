@@ -39,7 +39,7 @@
                                                   value="#{managePermissionsPage.selectedRoleId}"
                                                   required="#{param['DO_ASSIGN_VALIDATION']}"
                                                   requiredMessage="#{bundle['dataverse.permissions.usersOrGroups.assignDialog.role.requiredMsg']}">
-                                    <f:selectItems value="#{managePermissionsPage.availableRoles}" var="role" itemValue="#{role.id}" itemLabel="#{role.name}"/>
+                                    <f:selectItems value="#{managePermissionsPage.displayedRoles}" var="role" itemValue="#{role.id}" itemLabel="#{role.name}"/>
                                     <p:ajax update="roleDetails" process="@this"/>
                                 </p:selectOneRadio>
                                 <p:message for="assignRoleRadios" display="text"/>

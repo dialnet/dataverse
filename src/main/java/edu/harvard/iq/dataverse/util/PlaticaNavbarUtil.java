@@ -1,13 +1,19 @@
 package edu.harvard.iq.dataverse.util;
 
+import edu.harvard.iq.dataverse.authorization.DataverseRole;
+import edu.harvard.iq.dataverse.authorization.RoleAssignee;
+import edu.harvard.iq.dataverse.authorization.groups.Group;
+import edu.harvard.iq.dataverse.authorization.groups.impl.explicit.ExplicitGroup;
 import edu.harvard.iq.dataverse.settings.JvmSettings;
 import edu.harvard.iq.dataverse.util.json.JsonUtil;
 import jakarta.json.JsonArrayBuilder;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Configuration for the PLATICA common header widget ({@code <navbar-root>}), which replaces the right
@@ -35,6 +41,44 @@ public final class PlaticaNavbarUtil {
 
     public static Optional<String> getNavbarScriptUrl() {
         return nonBlank(JvmSettings.UI_PLATICA_NAVBAR_SCRIPT_URL.lookupOptional());
+    }
+
+    /**
+     * Whether the Permissions page's "Roles" panel lists only custom roles (e.g. the PLATICA ones), hiding Dataverse's
+     * built-in roles. Roles created later are custom too, so they are listed without further configuration.
+     */
+    public static boolean isHideBuiltinRoles() {
+        return JvmSettings.UI_PLATICA_HIDE_BUILTIN_ROLES.lookupOptional(Boolean.class).orElse(false);
+    }
+
+    /**
+     * Keeps only custom roles (roles with an owner collection), dropping Dataverse's built-in ones, in the same order.
+     */
+    public static List<DataverseRole> withoutBuiltinRoles(Collection<DataverseRole> roles) {
+        return roles.stream().filter(role -> role.getOwner() != null).collect(Collectors.toList());
+    }
+
+    /**
+     * Whether the "Assign Roles to Users/Groups" dialog offers only users and explicit groups (e.g. the ones mirrored
+     * from Keycloak), hiding the global groups: {@code :authenticated-users} and {@code :AllUsers}, which contain the
+     * users of every institution, and the IP and e-mail-domain groups.
+     */
+    public static boolean isHideGlobalGroups() {
+        return JvmSettings.UI_PLATICA_HIDE_GLOBAL_GROUPS.lookupOptional(Boolean.class).orElse(false);
+    }
+
+    /**
+     * A global group is any group other than an explicit group (users are not groups).
+     */
+    public static boolean isGlobalGroup(RoleAssignee assignee) {
+        return assignee instanceof Group && !(assignee instanceof ExplicitGroup);
+    }
+
+    /**
+     * Keeps users and explicit groups, dropping global groups, in the same order.
+     */
+    public static List<RoleAssignee> withoutGlobalGroups(Collection<? extends RoleAssignee> assignees) {
+        return assignees.stream().filter(assignee -> !isGlobalGroup(assignee)).collect(Collectors.toList());
     }
 
     public static boolean isNavbarEnabled() {

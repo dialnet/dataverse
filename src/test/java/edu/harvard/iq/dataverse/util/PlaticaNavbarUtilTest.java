@@ -1,5 +1,12 @@
 package edu.harvard.iq.dataverse.util;
 
+import edu.harvard.iq.dataverse.Dataverse;
+import edu.harvard.iq.dataverse.authorization.DataverseRole;
+import edu.harvard.iq.dataverse.authorization.RoleAssignee;
+import edu.harvard.iq.dataverse.authorization.groups.impl.builtin.AllUsers;
+import edu.harvard.iq.dataverse.authorization.groups.impl.builtin.AuthenticatedUsers;
+import edu.harvard.iq.dataverse.authorization.groups.impl.explicit.ExplicitGroup;
+import edu.harvard.iq.dataverse.authorization.users.AuthenticatedUser;
 import edu.harvard.iq.dataverse.settings.JvmSettings;
 import edu.harvard.iq.dataverse.util.PlaticaNavbarUtil.KeycloakLocation;
 import edu.harvard.iq.dataverse.util.PlaticaNavbarUtil.MenuItem;
@@ -166,6 +173,67 @@ class PlaticaNavbarUtilTest {
             assertEquals(expected[i].toUpperCase(), languages.getJsonObject(i).getString("label"));
             assertEquals(expected[i], languages.getJsonObject(i).getString("value"));
         }
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_HIDE_BUILTIN_ROLES, value = "true")
+    void hideBuiltinRolesCanBeEnabled() {
+        assertTrue(PlaticaNavbarUtil.isHideBuiltinRoles());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_HIDE_BUILTIN_ROLES, value = "false")
+    void hideBuiltinRolesCanBeDisabled() {
+        assertFalse(PlaticaNavbarUtil.isHideBuiltinRoles());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_HIDE_GLOBAL_GROUPS, value = "true")
+    void hideGlobalGroupsCanBeEnabled() {
+        assertTrue(PlaticaNavbarUtil.isHideGlobalGroups());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_HIDE_GLOBAL_GROUPS, value = "false")
+    void hideGlobalGroupsCanBeDisabled() {
+        assertFalse(PlaticaNavbarUtil.isHideGlobalGroups());
+    }
+
+    @Test
+    void withoutGlobalGroupsKeepsUsersAndExplicitGroupsInOrder() {
+        AuthenticatedUser user = new AuthenticatedUser();
+        ExplicitGroup kcUsers = new ExplicitGroup(null);
+        List<RoleAssignee> found = List.of(user, AuthenticatedUsers.get(), kcUsers, AllUsers.get());
+
+        assertEquals(List.of(user, kcUsers), PlaticaNavbarUtil.withoutGlobalGroups(found));
+        assertTrue(PlaticaNavbarUtil.isGlobalGroup(AuthenticatedUsers.get()));
+        assertTrue(PlaticaNavbarUtil.isGlobalGroup(AllUsers.get()));
+        assertFalse(PlaticaNavbarUtil.isGlobalGroup(kcUsers));
+        assertFalse(PlaticaNavbarUtil.isGlobalGroup(user));
+    }
+
+    @Test
+    void withoutBuiltinRolesKeepsOnlyCustomRolesInOrder() {
+        Dataverse root = new Dataverse();
+        DataverseRole admin = role("admin", null);
+        DataverseRole adminPlatica = role("Admin_PLATICA", root);
+        DataverseRole contributor = role("contributor", null);
+        DataverseRole curadorPlatica = role("Curador_PLATICA", root);
+        DataverseRole createdLater = role("Nuevo_Rol", root);
+
+        List<DataverseRole> shown = PlaticaNavbarUtil.withoutBuiltinRoles(
+                List.of(admin, adminPlatica, contributor, curadorPlatica, createdLater));
+
+        assertEquals(List.of(adminPlatica, curadorPlatica, createdLater), shown);
+        assertTrue(PlaticaNavbarUtil.withoutBuiltinRoles(List.of(admin, contributor)).isEmpty());
+    }
+
+    private static DataverseRole role(String alias, Dataverse owner) {
+        DataverseRole role = new DataverseRole();
+        role.setAlias(alias);
+        role.setName(alias);
+        role.setOwner(owner);
+        return role;
     }
 
     @Test

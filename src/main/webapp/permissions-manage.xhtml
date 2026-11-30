@@ -171,7 +171,7 @@
                                         </p:commandLink>
                                     </div>
                                     <p:fragment id="roleDisplay">
-                                        <ui:repeat id="roleList" value="#{managePermissionsPage.availableRoles}" var="role">
+                                        <ui:repeat id="roleList" value="#{managePermissionsPage.displayedRoles}" var="role">
                                             <f:passThroughAttribute name="class" value="list-unstyled" />
                                             <div class="form-group col-sm-12 #{!empty role.owner ? 'bg-info' : 'bg-warning'}">
                                                 <span class="highlightBold">#{role.name}</span>
