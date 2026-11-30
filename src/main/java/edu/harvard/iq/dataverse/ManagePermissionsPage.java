@@ -343,7 +343,12 @@ public class ManagePermissionsPage implements java.io.Serializable {
     }
 
 
+    public boolean isDefaultContributorRoleLocked() {
+        return PlaticaNavbarUtil.isLockDefaultContributorRole();
+    }
+
     public void saveConfiguration(ActionEvent e) {
+        defaultContributorRoleAlias = PlaticaNavbarUtil.defaultContributorRoleToSave(isDefaultContributorRoleLocked(), defaultContributorRoleAlias);
         // Set role (if any) for authenticatedUsers
         DataverseRole roleToAssign = null;
         List<String> contributorRoles = Arrays.asList(DataverseRole.FULL_CONTRIBUTOR, DataverseRole.DV_CONTRIBUTOR, DataverseRole.DS_CONTRIBUTOR);

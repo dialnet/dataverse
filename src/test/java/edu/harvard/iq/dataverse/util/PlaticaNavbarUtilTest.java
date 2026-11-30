@@ -213,6 +213,25 @@ class PlaticaNavbarUtilTest {
     }
 
     @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE, value = "true")
+    void lockDefaultContributorRoleCanBeEnabled() {
+        assertTrue(PlaticaNavbarUtil.isLockDefaultContributorRole());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE, value = "false")
+    void lockDefaultContributorRoleCanBeDisabled() {
+        assertFalse(PlaticaNavbarUtil.isLockDefaultContributorRole());
+    }
+
+    @Test
+    void lockedDefaultContributorRoleAlwaysSavesContributor() {
+        assertEquals(DataverseRole.EDITOR, PlaticaNavbarUtil.defaultContributorRoleToSave(true, DataverseRole.CURATOR));
+        assertEquals(DataverseRole.EDITOR, PlaticaNavbarUtil.defaultContributorRoleToSave(true, DataverseRole.NONE));
+        assertEquals(DataverseRole.CURATOR, PlaticaNavbarUtil.defaultContributorRoleToSave(false, DataverseRole.CURATOR));
+    }
+
+    @Test
     void withoutBuiltinRolesKeepsOnlyCustomRolesInOrder() {
         Dataverse root = new Dataverse();
         DataverseRole admin = role("admin", null);

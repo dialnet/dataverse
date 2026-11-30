@@ -81,6 +81,23 @@ public final class PlaticaNavbarUtil {
         return assignees.stream().filter(assignee -> !isGlobalGroup(assignee)).collect(Collectors.toList());
     }
 
+    /**
+     * Whether the role given to whoever creates a dataset in the collection is always the built-in Contributor role:
+     * the question is hidden in the Permissions page and in its "Edit Access" dialog, and saving the dialog applies
+     * Contributor.
+     */
+    public static boolean isLockDefaultContributorRole() {
+        return JvmSettings.UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE.lookupOptional(Boolean.class).orElse(false);
+    }
+
+    /**
+     * The default contributor role to save from the "Edit Access" dialog: Contributor when the choice is locked
+     * (whatever was submitted), otherwise the selected one.
+     */
+    public static String defaultContributorRoleToSave(boolean locked, String selectedAlias) {
+        return locked ? DataverseRole.EDITOR : selectedAlias;
+    }
+
     public static boolean isNavbarEnabled() {
         return getNavbarScriptUrl().isPresent();
     }

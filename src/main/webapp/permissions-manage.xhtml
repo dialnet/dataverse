@@ -62,6 +62,8 @@
                                                         </p>
                                                     </div>
                                                 </div>
+                                                <!-- PLATICA: hidden with lock-default-contributor-role (always Contributor) -->
+                                                <ui:fragment rendered="#{!managePermissionsPage.defaultContributorRoleLocked}">
                                                 <div class="form-group">
                                                     <label for="contributorRadios">
                                                         #{bundle['dataverse.permissions.Q2']}
@@ -80,6 +82,7 @@
                                                         </p>
                                                     </div>
                                                 </div>
+                                                </ui:fragment>
                                             </div>
                                         </div>
                                     </div>
@@ -251,7 +254,7 @@
 
                     <!-- Users/Groups Popup -->
                     <!-- Defined this way as we may reuse the include not in a popup -->
-                    <p:dialog id="accessDialog" styleClass="largePopUp" header="#{bundle['dataverse.permissions.accessDialog.header']}" widgetVar="accessForm" modal="true">
+                    <p:dialog id="accessDialog" styleClass="largePopUp#{managePermissionsPage.defaultContributorRoleLocked ? ' platica-wide-popup' : ''}" header="#{bundle['dataverse.permissions.accessDialog.header']}" widgetVar="accessForm" modal="true">
                         <p:focus context="accessDialog"/>
                         <ui:include src="permissions-configure.xhtml"/>
                         <div class="button-block">
