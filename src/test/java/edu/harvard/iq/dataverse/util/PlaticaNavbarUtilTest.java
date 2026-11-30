@@ -213,6 +213,20 @@ class PlaticaNavbarUtilTest {
     }
 
     @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_MANAGE_USERS_URL, value = "   ")
+    void blankManageUsersUrlFallsBackToDataverseUsersPage() {
+        assertEquals("/dashboard-users.xhtml", PlaticaNavbarUtil.getManageUsersUrl());
+        assertFalse(PlaticaNavbarUtil.isManageUsersExternal());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_MANAGE_USERS_URL, value = " https://web.example.org/core-admon/super-admin ")
+    void configuredManageUsersUrlIsUsed() {
+        assertEquals("https://web.example.org/core-admon/super-admin", PlaticaNavbarUtil.getManageUsersUrl());
+        assertTrue(PlaticaNavbarUtil.isManageUsersExternal());
+    }
+
+    @Test
     @JvmSetting(key = JvmSettings.UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE, value = "true")
     void lockDefaultContributorRoleCanBeEnabled() {
         assertTrue(PlaticaNavbarUtil.isLockDefaultContributorRole());

@@ -494,6 +494,15 @@ public class SettingsWrapper implements java.io.Serializable {
         return PlaticaNavbarUtil.getProfileUrl();
     }
 
+    public String getPlaticaManageUsersUrl() {
+        return PlaticaNavbarUtil.getManageUsersUrl();
+    }
+
+    // Users and groups are managed in PLATICA's central administration: the collection's "Groups" menu item is hidden
+    public boolean isPlaticaManageUsersExternal() {
+        return PlaticaNavbarUtil.isManageUsersExternal();
+    }
+
     public String getPlaticaKeycloakUrl() {
         return PlaticaNavbarUtil.getKeycloakLocation().map(PlaticaNavbarUtil.KeycloakLocation::url).orElse(null);
     }

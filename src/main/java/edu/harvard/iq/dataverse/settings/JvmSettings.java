@@ -300,6 +300,7 @@ public enum JvmSettings {
     UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE(SCOPE_UI_PLATICA, "lock-default-contributor-role"), // Edit Access: Contributor only
     UI_PLATICA_NAVBAR_SCRIPT_URL(SCOPE_UI_PLATICA, "navbar-script-url"),
     UI_PLATICA_PROFILE_URL(SCOPE_UI_PLATICA, "profile-url"),
+    UI_PLATICA_MANAGE_USERS_URL(SCOPE_UI_PLATICA, "manage-users-url"), // Dashboard "Manage Users" button target
     UI_PLATICA_KEYCLOAK_CLIENT_ID(SCOPE_UI_PLATICA, "keycloak-client-id"),
 
     // NetCDF SETTINGS

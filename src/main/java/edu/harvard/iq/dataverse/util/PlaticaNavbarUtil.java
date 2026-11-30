@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 public final class PlaticaNavbarUtil {
 
     static final String DEFAULT_PROFILE_URL = "https://platica-web-pre.rediris.es/es/mi-cuenta";
+    static final String DEFAULT_MANAGE_USERS_URL = "/dashboard-users.xhtml";
     // Same default as DataverseSession uses for the locale cookie
     static final String DEFAULT_LOCALE_COOKIE_NAME = "ui_locale";
     private static final String REALMS_SEGMENT = "/realms/";
@@ -104,6 +105,22 @@ public final class PlaticaNavbarUtil {
 
     public static String getProfileUrl() {
         return nonBlank(JvmSettings.UI_PLATICA_PROFILE_URL.lookupOptional()).orElse(DEFAULT_PROFILE_URL);
+    }
+
+    /**
+     * Target of the Dashboard's "Manage Users" button: the configured URL (e.g. PLATICA's central administration),
+     * or Dataverse's own users page if none is configured.
+     */
+    public static String getManageUsersUrl() {
+        return nonBlank(JvmSettings.UI_PLATICA_MANAGE_USERS_URL.lookupOptional()).orElse(DEFAULT_MANAGE_USERS_URL);
+    }
+
+    /**
+     * Whether users are managed outside Dataverse (a "Manage Users" URL is configured), in which case Dataverse's own
+     * users page ({@code /dashboard-users.xhtml}) is blocked.
+     */
+    public static boolean isManageUsersExternal() {
+        return nonBlank(JvmSettings.UI_PLATICA_MANAGE_USERS_URL.lookupOptional()).isPresent();
     }
 
     public static Optional<String> getKeycloakClientId() {
