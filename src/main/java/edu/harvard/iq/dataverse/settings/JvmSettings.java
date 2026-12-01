@@ -305,6 +305,12 @@ public enum JvmSettings {
     // Role given to whoever creates a collection (role alias; empty = built-in admin)
     UI_PLATICA_CREATOR_ROLE_ALIAS(SCOPE_UI_PLATICA, "creator-role-alias"),
 
+    // PLATICA (non-UI) SETTINGS
+    SCOPE_PLATICA(PREFIX, "platica"),
+    // ISO 3166-1 alpha-2 country of the publisher, emitted as publisher.address.addressCountry
+    // in the Schema.org JSON-LD export (blank = omitted)
+    PLATICA_PUBLISHER_COUNTRY(SCOPE_PLATICA, "publisher-country"),
+
     // NetCDF SETTINGS
     SCOPE_NETCDF(PREFIX, "netcdf"),
     GEO_EXTRACT_S3_DIRECT_UPLOAD(SCOPE_NETCDF, "geo-extract-s3-direct-upload"),

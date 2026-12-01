@@ -218,6 +218,9 @@ public class KeycloakGroupSyncServiceBean {
         }
 
         Map<String, Set<String>> desiredMembers = new HashMap<>();
+        // Role groups an administrator switched off on purpose: their removals are the intended
+        // outcome, so the wipe guards in applyMembership do not apply to them.
+        Set<String> switchedOff = new HashSet<>();
         int unreadable = 0;
         int skippedTenants = 0;
 
@@ -247,15 +250,18 @@ public class KeycloakGroupSyncServiceBean {
                     continue;
                 }
                 String roleGroupPath = tenantPath + "/" + subgroup.getString("name");
-                Optional<Boolean> enabled = isRoleGroupEnabled(roleGroupPath);
-                if (enabled.isEmpty()) {
+                Optional<JsonObject> roleGroup = keycloakAdmin.getGroupByPath(roleGroupPath);
+                if (roleGroup.isEmpty()) {
                     logger.warning("Could not read " + roleGroupPath + "; leaving " + group.getAlias() + " untouched.");
                     unreadable++;
                     continue;
                 }
-                if (!enabled.get()) {
+                if (!KeycloakAdminClient.hasAttribute(roleGroup.get(), roleAttribute())) {
                     // Switched off in Keycloak: its members no longer hold this role.
                     desiredMembers.put(group.getAlias(), Set.of());
+                    if (isDeliberatelySwitchedOff(roleGroup.get(), roleAttribute())) {
+                        switchedOff.add(group.getAlias());
+                    }
                     continue;
                 }
                 Optional<List<JsonObject>> members = keycloakAdmin.getGroupMembers(subgroupId);
@@ -276,7 +282,7 @@ public class KeycloakGroupSyncServiceBean {
             }
         }
 
-        String report = applyMembership(desiredMembers)
+        String report = applyMembership(desiredMembers, switchedOff)
                 + reconcileSuperuserSweep()
                 + (skippedTenants > 0 ? ", " + skippedTenants + " tenant(s) skipped" : "")
                 + (unreadable > 0 ? ", " + unreadable + " group(s) unreadable and left untouched" : "");
@@ -339,10 +345,15 @@ public class KeycloakGroupSyncServiceBean {
      * A bad group path or a Keycloak reorganisation should not be able to strip everyone's
      * permissions in one sweep; it should page a human instead.
      */
-    private String applyMembership(Map<String, Set<String>> desiredMembers) {
+    private String applyMembership(Map<String, Set<String>> desiredMembers, Set<String> switchedOff) {
         Map<ExplicitGroup, Set<String>> removals = new HashMap<>();
         Map<ExplicitGroup, Set<String>> additions = new HashMap<>();
         int currentTotal = 0;
+        // Only removals the sweep inferred from member lists are guarded. Emptying a role group
+        // that was switched off on purpose is exactly what the administrator asked for, however
+        // large a share of the memberships it is.
+        int guardedTotal = 0;
+        int guardedRemovals = 0;
 
         for (Map.Entry<String, Set<String>> entry : desiredMembers.entrySet()) {
             ExplicitGroup group = explicitGroupService.getProvider().get(entry.getKey());
@@ -351,11 +362,16 @@ public class KeycloakGroupSyncServiceBean {
             }
             Set<String> current = group.getContainedRoleAssgineeIdentifiers();
             currentTotal += current.size();
+            boolean guarded = !switchedOff.contains(entry.getKey());
 
             Set<String> toRemove = new HashSet<>(current);
             toRemove.removeAll(entry.getValue());
             if (!toRemove.isEmpty()) {
                 removals.put(group, toRemove);
+            }
+            if (guarded) {
+                guardedTotal += current.size();
+                guardedRemovals += toRemove.size();
             }
             Set<String> toAdd = new HashSet<>(entry.getValue());
             toAdd.removeAll(current);
@@ -370,18 +386,18 @@ public class KeycloakGroupSyncServiceBean {
         // A sweep that empties everything it looked at is a configuration failure, not a
         // legitimate change -- and the absolute floor must not license it on a small
         // installation, which is exactly how this got through once.
-        if (currentTotal > 0 && removalCount >= currentTotal && additionCount == 0) {
-            logger.severe("Keycloak reconciliation would remove every one of the " + currentTotal
+        if (guardedTotal > 0 && guardedRemovals >= guardedTotal && additionCount == 0) {
+            logger.severe("Keycloak reconciliation would remove every one of the " + guardedTotal
                     + " managed memberships and add none. Refusing: this is a configuration failure,"
                     + " not a legitimate change. Check the group layout and provider id, then re-run.");
             return "aborted: the sweep would empty every managed group";
         }
-        int limit = removalLimit(currentTotal);
-        if (removalCount > limit) {
-            logger.severe("Keycloak reconciliation would remove " + removalCount + " of " + currentTotal
+        int limit = removalLimit(guardedTotal);
+        if (guardedRemovals > limit) {
+            logger.severe("Keycloak reconciliation would remove " + guardedRemovals + " of " + guardedTotal
                     + " memberships, over the safety limit of " + limit + ". Refusing to write anything. "
                     + "Check the Keycloak group layout and the sync configuration, then re-run.");
-            return "aborted: " + removalCount + " removals exceed the safety limit of " + limit;
+            return "aborted: " + guardedRemovals + " removals exceed the safety limit of " + limit;
         }
 
         // One transaction per group, so a failure on one tenant leaves the others reconciled.
@@ -608,6 +624,17 @@ public class KeycloakGroupSyncServiceBean {
     private Optional<Boolean> isRoleGroupEnabled(String roleGroupPath) {
         return keycloakAdmin.getGroupByPath(roleGroupPath)
                 .map(group -> KeycloakAdminClient.hasAttribute(group, roleAttribute()));
+    }
+
+    /**
+     * Whether a role group was switched off on purpose: the role attribute is gone and the
+     * renamed {@code <attribute>_disabled} key is there instead. That is the documented way to
+     * turn a role off, and it is unambiguous. A group with neither key is not treated as
+     * deliberate: a misconfigured attribute name would make every group look like that.
+     */
+    static boolean isDeliberatelySwitchedOff(JsonObject roleGroup, String roleAttribute) {
+        return !KeycloakAdminClient.hasAttribute(roleGroup, roleAttribute)
+                && KeycloakAdminClient.hasAttribute(roleGroup, roleAttribute + "_disabled");
     }
 
     private Optional<Dataverse> resolveCollection(String tenantGroupPath) {
