@@ -215,5 +215,18 @@ class KeycloakGroupSyncServiceBeanTest {
             assertFalse(KeycloakAdminClient.hasAttribute(group("{\"name\":\"users\"}"), "tenant_role_dataverse"));
             assertFalse(KeycloakAdminClient.hasAttribute(group("{\"attributes\":{}}"), "tenant_role_dataverse"));
         }
+
+        @Test
+        void isDeliberatelyOffOnlyOnceRenamedToDisabled() {
+            String attr = "tenant_role_dataverse";
+            assertTrue(KeycloakGroupSyncServiceBean.isDeliberatelySwitchedOff(
+                    group("{\"attributes\":{\"tenant_role_dataverse_disabled\":[\"1\"]}}"), attr));
+            // Still on: not switched off, whatever else is there.
+            assertFalse(KeycloakGroupSyncServiceBean.isDeliberatelySwitchedOff(
+                    group("{\"attributes\":{\"tenant_role_dataverse\":[\"1\"],\"tenant_role_dataverse_disabled\":[\"1\"]}}"), attr));
+            // Neither key: could be a misconfigured attribute name, so it stays guarded.
+            assertFalse(KeycloakGroupSyncServiceBean.isDeliberatelySwitchedOff(group("{\"attributes\":{}}"), attr));
+            assertFalse(KeycloakGroupSyncServiceBean.isDeliberatelySwitchedOff(group("{\"name\":\"users\"}"), attr));
+        }
     }
 }
