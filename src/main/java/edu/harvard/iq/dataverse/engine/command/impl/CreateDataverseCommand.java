@@ -10,6 +10,7 @@ import edu.harvard.iq.dataverse.engine.command.CommandContext;
 import edu.harvard.iq.dataverse.engine.command.DataverseRequest;
 import edu.harvard.iq.dataverse.engine.command.RequiredPermissions;
 import edu.harvard.iq.dataverse.engine.command.exception.IllegalCommandException;
+import edu.harvard.iq.dataverse.settings.JvmSettings;
 import edu.harvard.iq.dataverse.settings.SettingsServiceBean;
 import edu.harvard.iq.dataverse.util.BundleUtil;
 import edu.harvard.iq.dataverse.util.ListSplitUtil;
@@ -18,6 +19,7 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * TODO make override the date and user more active, so prevent code errors.
@@ -27,6 +29,8 @@ import java.util.List;
  */
 @RequiredPermissions(Permission.AddDataverse)
 public class CreateDataverseCommand extends AbstractWriteDataverseCommand {
+
+    private static final Logger logger = Logger.getLogger(CreateDataverseCommand.class.getCanonicalName());
 
     private final boolean sendNotificationOnSuccess;
 
@@ -99,8 +103,8 @@ public class CreateDataverseCommand extends AbstractWriteDataverseCommand {
         // Save the dataverse
         Dataverse managedDv = ctxt.dataverses().save(dataverse);
 
-        // Find the built in admin role (currently by alias)
-        DataverseRole adminRole = ctxt.roles().findBuiltinRoleByAlias(DataverseRole.ADMIN);
+        // Role given to the creator: the built in admin role, unless another one is configured
+        DataverseRole adminRole = findConfiguredRole(ctxt, JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, DataverseRole.ADMIN);
         String privateUrlToken = null;
 
         ctxt.roles().save(new RoleAssignment(adminRole, getRequest().getUser(), managedDv, privateUrlToken), false, getRequest());
@@ -172,5 +176,22 @@ public class CreateDataverseCommand extends AbstractWriteDataverseCommand {
         }
 
         return ctxt.dataverses().index((Dataverse) r);
+    }
+
+    /**
+     * Returns the role whose alias is configured in {@code setting} (e.g. a PLATICA role defined in the root
+     * collection), or the built in role {@code builtinAlias} when nothing is configured or the alias doesn't exist.
+     */
+    private DataverseRole findConfiguredRole(CommandContext ctxt, JvmSettings setting, String builtinAlias) {
+        String alias = setting.lookupOptional().map(String::trim).filter(a -> !a.isEmpty()).orElse(null);
+        if (alias != null) {
+            DataverseRole role = ctxt.roles().findRoleByAlias(alias);
+            if (role != null) {
+                return role;
+            }
+            logger.warning("Role '" + alias + "' configured in " + setting.getScopedKey()
+                    + " not found; using the built in role '" + builtinAlias + "'");
+        }
+        return ctxt.roles().findBuiltinRoleByAlias(builtinAlias);
     }
 }

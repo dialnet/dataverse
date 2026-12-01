@@ -302,6 +302,8 @@ public enum JvmSettings {
     UI_PLATICA_PROFILE_URL(SCOPE_UI_PLATICA, "profile-url"),
     UI_PLATICA_MANAGE_USERS_URL(SCOPE_UI_PLATICA, "manage-users-url"), // Dashboard "Manage Users" button target
     UI_PLATICA_KEYCLOAK_CLIENT_ID(SCOPE_UI_PLATICA, "keycloak-client-id"),
+    // Role given to whoever creates a collection (role alias; empty = built-in admin)
+    UI_PLATICA_CREATOR_ROLE_ALIAS(SCOPE_UI_PLATICA, "creator-role-alias"),
 
     // NetCDF SETTINGS
     SCOPE_NETCDF(PREFIX, "netcdf"),

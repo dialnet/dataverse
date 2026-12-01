@@ -157,6 +157,16 @@ public class DataverseRoleServiceBean implements java.io.Serializable {
             .setParameter("alias", alias)
             .getSingleResult();
     }
+
+    /**
+     * Finds a built-in or custom role by its alias (aliases are unique), or {@code null} if there is none.
+     */
+    public DataverseRole findRoleByAlias(String alias) {
+        List<DataverseRole> found = em.createNamedQuery("DataverseRole.findDataverseRoleByAlias", DataverseRole.class)
+            .setParameter("alias", alias)
+            .getResultList();
+        return found.isEmpty() ? null : found.get(0);
+    }
     
     public DataverseRole findCustomRoleByAliasAndOwner(String alias, Long ownerId) {
         return em.createNamedQuery("DataverseRole.findCustomRoleByAliasAndOwner", DataverseRole.class)

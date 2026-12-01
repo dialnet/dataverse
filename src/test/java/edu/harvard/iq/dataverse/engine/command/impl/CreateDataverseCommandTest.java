@@ -15,6 +15,9 @@ import edu.harvard.iq.dataverse.authorization.groups.impl.ipaddress.ip.IpAddress
 import edu.harvard.iq.dataverse.authorization.users.AuthenticatedUser;
 import edu.harvard.iq.dataverse.authorization.users.GuestUser;
 import edu.harvard.iq.dataverse.search.IndexServiceBean;
+import edu.harvard.iq.dataverse.settings.JvmSettings;
+import edu.harvard.iq.dataverse.util.testing.JvmSetting;
+import edu.harvard.iq.dataverse.util.testing.LocalJvmSettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static edu.harvard.iq.dataverse.mocks.MocksFactory.*;
@@ -40,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author michael
  */
+@LocalJvmSettings
 public class CreateDataverseCommandTest {
     
     boolean indexCalled = false;
@@ -94,10 +98,18 @@ public class CreateDataverseCommandTest {
             builtInRoles.put( DataverseRole.ADMIN, makeRole("default-admin"));
             builtInRoles.put( DataverseRole.MANAGER, makeRole("default-manager"));
         }
+
+        // Custom roles defined in the root collection, as in PLATICA
+        Map<String, DataverseRole> customRoles = Map.of("Admin_PLATICA", makeRole("admin-platica"));
         
         @Override
         public DataverseRole findBuiltinRoleByAlias(String alias) {
             return builtInRoles.get(alias);
+        }
+
+        @Override
+        public DataverseRole findRoleByAlias(String alias) {
+            return builtInRoles.containsKey(alias) ? builtInRoles.get(alias) : customRoles.get(alias);
         }
 
         @Override
@@ -253,6 +265,41 @@ public class CreateDataverseCommandTest {
         assertTrue( result.isPermissionRoot() );
         assertTrue( result.isThemeRoot() );
         assertTrue( indexCalled );
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, value = "Admin_PLATICA")
+    public void testConfiguredCreatorRole() throws CommandException {
+        Dataverse dv = makeDataverse();
+        dv.setId(null);
+        dv.setDefaultContributorRole(null);
+        dv.setOwner( makeDataverse() );
+        final DataverseRequest request = makeRequest(makeAuthenticatedUser("jk", "rollin'"));
+
+        Dataverse result = engine.submit(new CreateDataverseCommand(dv, request, null, null));
+
+        // Dataset creators in the new collection still get the built in contributor
+        assertEquals( roles.findBuiltinRoleByAlias(DataverseRole.EDITOR), result.getDefaultContributorRole() );
+
+        // The collection creator gets the configured role, not the built in admin
+        final RoleAssignment roleAssignment = roles.directRoleAssignments(dv).get(0);
+        assertEquals( roles.findRoleByAlias("Admin_PLATICA"), roleAssignment.getRole() );
+        assertEquals( request.getUser().getIdentifier(), roleAssignment.getAssigneeIdentifier() );
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, value = "No_Such_Role")
+    public void testUnknownConfiguredCreatorRoleFallsBackToBuiltinAdmin() throws CommandException {
+        Dataverse dv = makeDataverse();
+        dv.setId(null);
+        dv.setDefaultContributorRole(null);
+        dv.setOwner( makeDataverse() );
+        final DataverseRequest request = makeRequest(makeAuthenticatedUser("jk", "rollin'"));
+
+        Dataverse result = engine.submit(new CreateDataverseCommand(dv, request, null, null));
+
+        assertEquals( roles.findBuiltinRoleByAlias(DataverseRole.EDITOR), result.getDefaultContributorRole() );
+        assertEquals( roles.findBuiltinRoleByAlias(DataverseRole.ADMIN), roles.directRoleAssignments(dv).get(0).getRole() );
     }
 
     @Test
