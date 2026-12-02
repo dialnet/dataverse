@@ -2,6 +2,10 @@ package edu.harvard.iq.dataverse;
 
 import edu.harvard.iq.dataverse.branding.BrandingUtil;
 import edu.harvard.iq.dataverse.branding.BrandingUtilTest;
+import edu.harvard.iq.dataverse.dataset.DatasetType;
+import edu.harvard.iq.dataverse.settings.JvmSettings;
+import edu.harvard.iq.dataverse.util.testing.JvmSetting;
+import edu.harvard.iq.dataverse.util.testing.LocalJvmSettings;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,11 +27,16 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Testing DataCitation class
  * @author pkiraly@gwdg.de
  */
+// PLATICA: no publisher country by default, so the upstream expectations below stay unchanged
+// (microprofile-config.properties defaults it to ES); the *_withPublisherPlace tests set it explicitly.
+@LocalJvmSettings
+@JvmSetting(key = JvmSettings.PLATICA_PUBLISHER_COUNTRY, value = "")
 public class DataCitationTest {
     
     /**
@@ -406,6 +415,70 @@ public class DataCitationTest {
         dsv.setDataset(dsv.getDataset());
         DataCitation fileCitation = new DataCitation(fileMetadata, true);
         assertEquals("First Last, 1955, \"foo.txt\", <em>Dataset Title</em>, <a href=\"https://doi.org/10.42/myFilePid\" target=\"_blank\">https://doi.org/10.42/myFilePid</a>, LibraScholar, V1", fileCitation.toString(true));
+    }
+
+    // PLATICA: place of publication (publisher country) in the citation formats
+
+    @Test
+    @JvmSetting(key = JvmSettings.PLATICA_PUBLISHER_COUNTRY, value = "ES")
+    public void testWriteAsBibtexCitation_withPublisherPlace() throws ParseException, IOException {
+        DataCitation dataCitation = new DataCitation(createATestDatasetVersion("Dataset Title", true));
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        dataCitation.writeAsBibtexCitation(os);
+        String out = new String(os.toByteArray(), "UTF-8");
+        assertEquals(
+                "@data{LK0D1H_1955,\r\n"
+                + "author = {First Last},\r\n"
+                + "publisher = {LibraScholar},\r\n"
+                + "address = {ES},\r\n"
+                + "title = {{Dataset Title}},\r\n"
+                + "year = {1955},\r\n"
+                + "version = {V1},\r\n"
+                + "doi = {10.5072/FK2/LK0D1H},\r\n"
+                + "url = {https://doi.org/10.5072/FK2/LK0D1H}\r\n"
+                + "}\r\n",
+                out
+        );
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.PLATICA_PUBLISHER_COUNTRY, value = "ES")
+    public void testToRISString_withPublisherPlace() throws ParseException {
+        DataCitation dataCitation = new DataCitation(createATestDatasetVersion("Dataset Title", true));
+        assertTrue(dataCitation.toRISString().contains("PB  - LibraScholar\r\nCY  - ES\r\n"));
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.PLATICA_PUBLISHER_COUNTRY, value = "ES")
+    public void testToEndNoteString_withPublisherPlace() throws ParseException {
+        DataCitation dataCitation = new DataCitation(createATestDatasetVersion("Dataset Title", true));
+        assertTrue(dataCitation.toEndNoteString().contains("<pub-location>ES</pub-location><publisher>LibraScholar</publisher>"));
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.PLATICA_PUBLISHER_COUNTRY, value = "ES")
+    public void testGetCSLJsonFormat_withPublisherPlace() throws ParseException {
+        DataCitation dataCitation = new DataCitation(createATestDatasetVersionWithType());
+        assertEquals("ES", dataCitation.getPublisherPlace());
+        assertEquals("ES", dataCitation.getCSLJsonFormat().getString("publisher-place"));
+    }
+
+    @Test
+    public void testNoPublisherPlaceWhenSettingIsBlank() throws ParseException {
+        DataCitation dataCitation = new DataCitation(createATestDatasetVersionWithType());
+        assertNull(dataCitation.getPublisherPlace());
+        assertTrue(!dataCitation.toRISString().contains("CY  - "));
+        assertTrue(!dataCitation.toEndNoteString().contains("pub-location"));
+        assertTrue(!dataCitation.getCSLJsonFormat().containsKey("publisher-place"));
+    }
+
+    // getCSLJsonFormat() needs a dataset type, which createATestDatasetVersion() does not set
+    private DatasetVersion createATestDatasetVersionWithType() throws ParseException {
+        DatasetVersion datasetVersion = createATestDatasetVersion("Dataset Title", true);
+        DatasetType datasetType = new DatasetType();
+        datasetType.setName(DatasetType.DATASET_TYPE_DATASET);
+        datasetVersion.getDataset().setDatasetType(datasetType);
+        return datasetVersion;
     }
 
     private DatasetVersion createATestDatasetVersion(String withTitle, boolean withAuthor) throws ParseException {

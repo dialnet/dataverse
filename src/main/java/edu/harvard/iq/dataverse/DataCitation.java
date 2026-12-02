@@ -15,6 +15,7 @@ import edu.harvard.iq.dataverse.branding.BrandingUtil;
 import edu.harvard.iq.dataverse.dataset.DatasetType;
 import edu.harvard.iq.dataverse.harvest.client.HarvestingClient;
 import edu.harvard.iq.dataverse.pidproviders.AbstractPidProvider;
+import edu.harvard.iq.dataverse.settings.JvmSettings;
 import edu.harvard.iq.dataverse.util.BundleUtil;
 import edu.harvard.iq.dataverse.util.DateUtil;
 import edu.harvard.iq.dataverse.util.PersonOrOrgUtil;
@@ -62,6 +63,8 @@ public class DataCitation {
     private String version;
     private String UNF = null;
     private String publisher;
+    // PLATICA: place of publication (country code of the publisher), null when not set
+    private String publisherPlace;
     private boolean direct;
     private List<String> funders;
     private List<String> seriesTitles;
@@ -166,6 +169,7 @@ public class DataCitation {
         languages = dsv.getLanguages();
         spatialCoverages = dsv.getSpatialCoverages();
         publisher = getPublisherFrom(dsv);
+        publisherPlace = getPublisherPlaceFrom(dsv);
         version = getVersionFrom(dsv);
         type = getTypeFrom(dsv);
     }
@@ -210,6 +214,10 @@ public class DataCitation {
 
     public String getPublisher() {
         return publisher;
+    }
+
+    public String getPublisherPlace() {
+        return publisherPlace;
     }
 
     @Override
@@ -336,6 +344,11 @@ public class DataCitation {
         out.write("publisher = {");
         out.write(publisher);
         out.write("},\r\n");
+        if (publisherPlace != null) {
+            out.write("address = {");
+            out.write(publisherPlace);
+            out.write("},\r\n");
+        }
         if(getFileTitle() !=null && isDirect()) {
             out.write("title = {");
             out.write(fileTitle);
@@ -463,6 +476,9 @@ public class DataCitation {
 
         out.write("UR  - " + persistentId.asURL() + "\r\n");
         out.write("PB  - " + publisher + "\r\n");
+        if (publisherPlace != null) {
+            out.write("CY  - " + publisherPlace + "\r\n");
+        }
 
         // a DataFile citation also includes filename und UNF, if applicable:
         if (getFileTitle() != null) {
@@ -653,6 +669,11 @@ public class DataCitation {
                 xmlw.writeEndElement(); // language
             }
         }
+        if (publisherPlace != null) {
+            xmlw.writeStartElement("pub-location");
+            xmlw.writeCharacters(publisherPlace);
+            xmlw.writeEndElement(); // pub-location
+        }
         xmlw.writeStartElement("publisher");
         xmlw.writeCharacters(publisher);
         xmlw.writeEndElement(); // publisher
@@ -750,6 +771,9 @@ public class DataCitation {
         if (keywords != null) {
             itemBuilder
                     .categories(keywords.stream().map(keyword -> formatString(keyword, true)).toArray(String[]::new));
+        }
+        if (publisherPlace != null) {
+            itemBuilder.publisherPlace(publisherPlace);
         }
         itemBuilder.abstrct(formatString(description, true)).publisher(formatString(publisher, true))
                 .URL(SystemConfig.getDataverseSiteUrlStatic() + "/citation?persistentId=" + persistentId.asString());
@@ -889,6 +913,21 @@ public class DataCitation {
             return dsv.getDistributorName();
             // remove += [distributor] SEK 8-18-2016
         }
+    }
+
+    /**
+     * PLATICA: place of publication for the citation formats (BibTeX address, RIS CY, EndNote pub-location,
+     * CSL publisher-place), taken from dataverse.platica.publisher-country. Only for local datasets: harvested ones
+     * are published by their distributor, whose place is unknown.
+     */
+    private String getPublisherPlaceFrom(DatasetVersion dsv) {
+        if (dsv.getDataset().isHarvested()) {
+            return null;
+        }
+        return JvmSettings.PLATICA_PUBLISHER_COUNTRY.lookupOptional()
+                .map(String::trim)
+                .filter(StringUtils::isNotEmpty)
+                .orElse(null);
     }
 
     private String getVersionFrom(DatasetVersion dsv) {

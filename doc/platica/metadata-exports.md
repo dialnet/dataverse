@@ -34,6 +34,27 @@ Setting `dataverse.platica.publisher-country` (env `DATAVERSE_PLATICA_PUBLISHER_
 
 `provider` no cambia. El nombre sale del setting `:InstallationName` (o del nombre de la colección raíz).
 
+### En las citas ("Cite Dataset")
+
+La misma opción rellena el **lugar de publicación** de los formatos de cita que se descargan desde el botón
+"Cite Dataset" de la página del dataset (`DataCitation.java`), con el código tal cual (`ES`):
+
+| Formato | Campo |
+|---|---|
+| BibTeX | `address = {ES}` |
+| RIS | `CY  - ES` |
+| EndNote XML | `<pub-location>ES</pub-location>` (antes de `<publisher>`, como pide su DTD) |
+| CSL JSON ("View Styled Citation") | `publisher-place` |
+
+- Solo en datasets propios. En los recolectados (*harvested*) el editor es su distribuidor y no se conoce su país.
+- El `citeAs` (BibTeX) de la exportación Croissant también lleva `address`, tomado de `publisher.address.addressCountry`.
+- **No** cambia el texto de la cita que se ve en la página (autor, año, título, identificador, editor, versión). Sigue
+  el formato estándar de cita de datos, que no incluye lugar.
+- **No** cambia `<meta name="DC.publisher">` del `<head>`: Dublin Core solo admite texto plano, y meter el país en el
+  nombre haría que Zotero, Mendeley o Google Scholar citasen "PLATICA Repositorio (ES)" como editor. El país ya está
+  en el JSON-LD del mismo `<head>`.
+- Estos formatos se generan al descargarlos, sin caché: no hace falta `reExportAll`.
+
 ### Por qué no en los demás formatos
 
 Ninguno de los demás formatos tiene un campo de país o dirección para el editor. Añadir elementos fuera de su esquema
