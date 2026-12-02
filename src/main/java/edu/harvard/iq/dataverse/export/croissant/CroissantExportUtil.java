@@ -529,6 +529,9 @@ public class CroissantExportUtil {
         String creatorsFormatted = String.join(" and ", creators);
 
         String publisher = datasetSchemaDotOrg.getJsonObject("publisher").getString("name");
+        // PLATICA: publisher country (publisher.address.addressCountry) as the BibTeX place of publication
+        JsonObject publisherAddress = datasetSchemaDotOrg.getJsonObject("publisher").getJsonObject("address");
+        String publisherPlace = publisherAddress != null ? publisherAddress.getString("addressCountry", null) : null;
         String title = datasetSchemaDotOrg.getString("name");
 
         String pidAsUrl = oreDescribes.getString("@id");
@@ -541,6 +544,9 @@ public class CroissantExportUtil {
         }
         sb.append("author = {").append(creatorsFormatted).append("},");
         sb.append("publisher = {").append(publisher).append("},");
+        if (publisherPlace != null) {
+            sb.append("address = {").append(publisherPlace).append("},");
+        }
         sb.append("title = {").append(title).append("},");
         if (publicationYear != null) {
             sb.append("year = {").append(publicationYear).append("},");
