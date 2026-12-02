@@ -80,7 +80,7 @@ Desde el PR #3 de `develop-dialnet`, Dataverse da permisos automáticamente seg�
    colección `ur` en Dataverse, no el número de la institución en Keycloak.
 4. Cada grupo recibe **un rol, una sola vez, en la colección**:
 
-   | Grupo en Dataverse | Miembros en PRE (1-dic) | Opción | Rol en PRE |
+   | Grupo en Dataverse | Miembros en DEV (1-dic) | Opción | Rol en DEV |
    |---|---|---|---|
    | `2-kc-admins` | 9 | `dataverse.auth.oidc.sync.role-admin` | Admin PLATICA |
    | `2-kc-curators` | 4 | `dataverse.auth.oidc.sync.role-curator` | Curador PLATICA |
@@ -155,7 +155,7 @@ Como la sincronización no quita roles, hay que seguir este orden:
 
 1. Copia de seguridad (`01`).
 2. Crear `Miembro_PLATICA` en la raíz.
-3. En PRE, `DATAVERSE_AUTH_OIDC_SYNC_ROLE_USER=Miembro_PLATICA`, reiniciar y lanzar la sincronización
+3. En el entorno, `DATAVERSE_AUTH_OIDC_SYNC_ROLE_USER=Miembro_PLATICA`, reiniciar y lanzar la sincronización
    (`POST /api/admin/oidc/sync`).
 4. **Quitar a mano** Investigador PLATICA de los grupos `-kc-users` (hoy solo `2-kc-users` en `ur`).
 5. **Solo entonces**, `02` (Investigador PLATICA: 2 → 32858). Antes del paso 4, toda la institución podría editarlo
@@ -163,7 +163,7 @@ Como la sincronización no quita roles, hay que seguir este orden:
 6. Reindexar permisos en Solr (`POST /api/admin/index/perms`): el cambio por SQL no lo avisa.
 7. `03` y `04`, tal como están.
 
-Riesgos frente a B: también son 4 roles PLATICA; el orden 3 → 4 → 5 hay que repetirlo en PRO; si alguien asigna
+Riesgos frente a B: también son 4 roles PLATICA; el orden 3 → 4 → 5 hay que repetirlo en DEV, PRE y PRO; si alguien asigna
 "Investigador PLATICA" en una colección, da edición sobre toda ella; y hay que coordinarse con el autor de la
 sincronización.
 
@@ -173,10 +173,10 @@ sincronización.
   su institución (fila de `roleassignment` que crea la sincronización): sirve para crear datasets en ella.
 - **Quien crea un dataset sigue recibiendo `contributor` solo sobre ese dataset,** y con él los 4 permisos de
   edición. El paso 3 (`lock-default-contributor-role`) fija ese rol en todas las colecciones.
-- **No se migran las asignaciones de `contributor`** (78 en PRE el 2026-12-01) ni se cambian sus permisos.
+- **No se migran las asignaciones de `contributor`** (78 en DEV el 2026-12-01) ni se cambian sus permisos.
 - **La migración se limita a `admin` → Admin PLATICA** (`scripts/platica/roles-migration/`).
 
-Comprobado en PRE el 2026-12-01 con `usuariour` (miembro de `2-kc-users`): puede crear datasets en `ur` y editar los
+Comprobado en DEV el 2026-12-01 con `usuariour` (miembro de `2-kc-users`): puede crear datasets en `ur` y editar los
 suyos (7 de los 17 datasets de `ur`), pero no los de otros. Con la opción A podría editar los 17.
 
 Contrapartida: como el paso 1 oculta los roles integrados en el diálogo "Asignar roles", `contributor` no se puede
@@ -184,7 +184,7 @@ dar a mano desde la interfaz (p. ej., a un coautor). En un dataset solo se ofrec
 este último también permite publicar. Si hiciera falta, la opción B (un rol PLATICA de edición, "Autor PLATICA") lo
 resolvería.
 
-Nota sobre PRE: el 1-dic el rol `users` de `tenant-1` (la institución de `ur`) estuvo desactivado unas horas en
+Nota sobre DEV: el 1-dic el rol `users` de `tenant-1` (la institución de `ur`) estuvo desactivado unas horas en
 Keycloak (atributo renombrado a `tenant_role_dataverse_disabled`) y la sincronización vació `2-kc-users`; al
 restaurar `tenant_role_dataverse` volvió a llenarlo (10 miembros). Desactivar un rol en Keycloak es la forma prevista
 de quitarlo a toda la institución; los atributos se guardan en caché 5 minutos

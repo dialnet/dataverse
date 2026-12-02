@@ -2,7 +2,7 @@
 
 Sustituye el rol integrado `admin` por "Admin PLATICA" (definido en la colección raíz):
 
-| Rol actual | Rol nuevo | Asignaciones en pre (2026-12-01) | Dónde |
+| Rol actual | Rol nuevo | Asignaciones en DEV (2026-12-01) | Dónde |
 |---|---|---|---|
 | `admin` (Admin) | `Admin_PLATICA` (Admin PLATICA) | 20 | colecciones (creadores de colecciones) |
 
