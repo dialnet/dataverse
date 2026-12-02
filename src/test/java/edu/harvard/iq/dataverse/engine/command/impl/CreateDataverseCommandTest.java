@@ -99,8 +99,9 @@ public class CreateDataverseCommandTest {
             builtInRoles.put( DataverseRole.MANAGER, makeRole("default-manager"));
         }
 
-        // Custom roles defined in the root collection, as in PLATICA
-        Map<String, DataverseRole> customRoles = Map.of("Admin_PLATICA", makeRole("admin-platica"));
+        // A custom role defined in the root collection, as in PLATICA. Its alias is not the configured default
+        // (Admin_PLATICA), so the upstream tests keep getting the built in admin role.
+        Map<String, DataverseRole> customRoles = Map.of("Test_Creator_Role", makeRole("test-creator-role"));
         
         @Override
         public DataverseRole findBuiltinRoleByAlias(String alias) {
@@ -268,7 +269,7 @@ public class CreateDataverseCommandTest {
     }
 
     @Test
-    @JvmSetting(key = JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, value = "Admin_PLATICA")
+    @JvmSetting(key = JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, value = "Test_Creator_Role")
     public void testConfiguredCreatorRole() throws CommandException {
         Dataverse dv = makeDataverse();
         dv.setId(null);
@@ -283,7 +284,7 @@ public class CreateDataverseCommandTest {
 
         // The collection creator gets the configured role, not the built in admin
         final RoleAssignment roleAssignment = roles.directRoleAssignments(dv).get(0);
-        assertEquals( roles.findRoleByAlias("Admin_PLATICA"), roleAssignment.getRole() );
+        assertEquals( roles.findRoleByAlias("Test_Creator_Role"), roleAssignment.getRole() );
         assertEquals( request.getUser().getIdentifier(), roleAssignment.getAssigneeIdentifier() );
     }
 

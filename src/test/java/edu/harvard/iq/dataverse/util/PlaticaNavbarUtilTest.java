@@ -188,6 +188,26 @@ class PlaticaNavbarUtilTest {
     }
 
     @Test
+    void rolesSettingsDefaultToPlaticaBehaviour() {
+        // Defaults from META-INF/microprofile-config.properties
+        assertTrue(PlaticaNavbarUtil.isHideBuiltinRoles());
+        assertTrue(PlaticaNavbarUtil.isHideGlobalGroups());
+        assertTrue(PlaticaNavbarUtil.isLockDefaultContributorRole());
+        assertEquals("https://platica-web-pre.rediris.es/core-admon/super-admin", PlaticaNavbarUtil.getManageUsersUrl());
+        assertTrue(PlaticaNavbarUtil.isManageUsersExternal());
+        assertEquals(Optional.of("Admin_PLATICA"), JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS.lookupOptional());
+    }
+
+    @Test
+    @JvmSetting(key = JvmSettings.UI_PLATICA_MANAGE_USERS_URL, value = "")
+    @JvmSetting(key = JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS, value = "")
+    void emptyValuesRestoreDataverseBehaviour() {
+        assertEquals("/dashboard-users.xhtml", PlaticaNavbarUtil.getManageUsersUrl());
+        assertFalse(PlaticaNavbarUtil.isManageUsersExternal());
+        assertTrue(JvmSettings.UI_PLATICA_CREATOR_ROLE_ALIAS.lookupOptional().isEmpty());
+    }
+
+    @Test
     @JvmSetting(key = JvmSettings.UI_PLATICA_HIDE_GLOBAL_GROUPS, value = "true")
     void hideGlobalGroupsCanBeEnabled() {
         assertTrue(PlaticaNavbarUtil.isHideGlobalGroups());

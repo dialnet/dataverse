@@ -33,11 +33,14 @@ DeleteDatasetDraft.
 | Crear una colección | su creador recibe `admin` sobre ella; el rol por defecto de los creadores de datasets de la colección es `contributor` | `CreateDataverseCommand` |
 | Crear un dataset | su creador recibe el rol por defecto de la colección sobre el dataset | `CreateNewDatasetCommand` |
 
-En esta rama, el rol del creador de una colección es configurable (vacío = comportamiento de Dataverse):
+En esta rama, el rol del creador de una colección es configurable:
 
-| Opción | Variable de entorno | Valor PLATICA |
+| Opción | Variable de entorno | Por defecto |
 |---|---|---|
-| `dataverse.ui.platica.creator-role-alias` | `DATAVERSE_UI_PLATICA_CREATOR_ROLE_ALIAS` | `Admin_PLATICA` |
+| `dataverse.ui.platica.creator-role-alias` | `DATAVERSE_UI_PLATICA_CREATOR_ROLE_ALIAS` | `Admin_PLATICA` (vacía = `admin`, comportamiento de Dataverse) |
+
+Esta y las demás opciones de roles traen por defecto el comportamiento de PLATICA
+([ADR 0002](adr/0002-valores-por-defecto.md)); sus valores por entorno están en `doc/platica/configuracion.md`.
 
 Si el alias configurado no existe, se usa `admin` y se avisa en el log. El rol del creador de un dataset sigue siendo
 `contributor` (opción D del paso 2), fijado en todas las colecciones por `dataverse.ui.platica.lock-default-contributor-role`.

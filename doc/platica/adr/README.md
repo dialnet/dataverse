@@ -7,6 +7,7 @@ como "Sustituida por NNNN".
 | Nº | Título | Estado | Fecha |
 |---|---|---|---|
 | [0001](0001-entornos.md) | Nombres de los entornos | Aceptada | 2026-12-02 |
+| [0002](0002-valores-por-defecto.md) | Valores por defecto de las opciones de PLATICA | Aceptada | 2026-12-02 |
 
 ## Plantilla
 
