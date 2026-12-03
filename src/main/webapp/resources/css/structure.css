@@ -68,17 +68,22 @@ a:not(.btn):active, .ui-widget-content a:not(.btn):active {color: #e5630d;}
 #navbarFixed .dropdown.accountName .logout form {margin:0; padding:0; width:100%;}
 #navbarFixed .dropdown.accountName .logout a {clear: both; color: #333333; display: block; font-weight: normal; line-height: 1.42857; padding: 3px 20px; white-space: nowrap; text-decoration: none;}
 #navbarFixed li.dropdown.open > span.dropdown-toggle {background-color: #e7e7e7;}
-/* PLATICA common header: 80px bar like OpenCDMP's, with the same space above and below its content (the 56px
-   widget gets 12px on each side). Only above 992px, where Dataverse's navbar isn't collapsed (see COLLAPSE-NAVBAR). */
+/* PLATICA common header: 128px bar, with the same space above and below its content (the 56px widget gets 36px
+   on each side). Only above 992px, where Dataverse's navbar isn't collapsed (see COLLAPSE-NAVBAR).
+   --platica-navbar-height is the only place to change the bar's height; the HEADER section below also uses it. */
 @media (min-width: 993px) {
-    html {scroll-padding-top:92px;} /* anchor jumps land below the fixed bar */
-    #navbarFixed.navbar-fixed-top {min-height:80px;}
-    #navbarFixed .navbar-header, #navbarFixed .platica-navbar-item {height:80px; display:flex; align-items:center;}
+    :root {--platica-navbar-height:128px;}
+    html {scroll-padding-top:calc(var(--platica-navbar-height) + 12px);} /* anchor jumps land below the fixed bar */
+    #navbarFixed.navbar-fixed-top {min-height:var(--platica-navbar-height);}
+    #navbarFixed .navbar-header, #navbarFixed .platica-navbar-item {height:var(--platica-navbar-height); display:flex; align-items:center;}
     #navbarFixed .platica-navbar-item {padding:0 .75rem; flex-shrink:0;}
     /* Logout fallback shown by platica-navbar.js when the widget has no session for a logged-in user */
     #navbarFixed .platica-logout-fallback {margin:0 0 0 .75rem; white-space:nowrap;}
-    /* Text links: 20px line-height + 2 x 30px = 80px */
-    #navbarFixed .navbar-nav > li > a, #navbarFixed form.navbar-form-link a.ui-commandlink {padding-top:30px; padding-bottom:30px;}
+    /* Text links: 20px line-height + equal padding above and below = bar height (2 x 54px for 128px) */
+    #navbarFixed .navbar-nav > li > a, #navbarFixed form.navbar-form-link a.ui-commandlink {
+        padding-top:calc((var(--platica-navbar-height) - 20px) / 2);
+        padding-bottom:calc((var(--platica-navbar-height) - 20px) / 2);
+    }
 }
 
 #status-alert {margin-top:0; margin-bottom:0;}
@@ -268,10 +273,11 @@ a.tooltip-icon:hover, a.tool-tip:focus, a.tool-tip:active {text-decoration: none
 /* -------- HEADER -------- */
 #dataverse-header-block {padding-top:50px;}
 body.widget-view #dataverse-header-block {padding-top:0px;}
-/* PLATICA common header: must come after the rule above to override it. 82px = 80px bar + Bootstrap's 1px top
-   and bottom borders; plus a 10px gap before the page content. Same breakpoint as the 80px bar. */
+/* PLATICA common header: must come after the rule above to override it. Bar height (--platica-navbar-height,
+   set in the navbar section) + Bootstrap's 1px top and bottom borders + a 10px gap before the page content.
+   Same breakpoint as the bar. */
 @media (min-width: 993px) {
-    #dataverse-header-block {padding-top:92px;}
+    #dataverse-header-block {padding-top:calc(var(--platica-navbar-height) + 12px);}
     body.widget-view #dataverse-header-block {padding-top:0px;}
 }
 #dataverseHeader {margin:0 auto;}
