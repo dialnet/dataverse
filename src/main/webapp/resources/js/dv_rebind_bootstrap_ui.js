@@ -257,8 +257,8 @@ function contentTruncate(truncSelector, truncMoreBtn, truncMoreTip, truncLessBtn
             $(document).on('click', 'button.desc-less-link', function() {
                 $(this).tooltip('hide').parent('div').parent('div').css({'max-height':'250px','overflow-y':'hidden','position':'relative'});
                 $(this).parent('div.less-block').replaceWith(moreBlock);
-                // 90 = PLATICA 80px fixed navbar (structure.css) + 10px gap
-                $('html, body').animate({scrollTop: $('#' + truncSelector).offset().top - 90}, 500);
+                // Fixed navbar's real height (128px PLATICA bar on desktop, 50px collapsed on mobile, none in widget view) + 10px gap
+                $('html, body').animate({scrollTop: $('#' + truncSelector).offset().top - (($('#navbarFixed').outerHeight() || 0) + 10)}, 500);
                 $('.more-block button').tooltip();
             });
         }
