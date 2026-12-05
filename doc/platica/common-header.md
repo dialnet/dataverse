@@ -43,7 +43,7 @@ superusuarios, **Panel de control**.
 | Opción | Variable de entorno | Descripción |
 |---|---|---|
 | `dataverse.ui.platica.navbar-script-url` | `DATAVERSE_UI_PLATICA_NAVBAR_SCRIPT_URL` | URL del módulo del widget. **Vacía = cabecera original de Dataverse.** Sin valor por defecto. |
-| `dataverse.ui.platica.keycloak-client-id` | `DATAVERSE_UI_PLATICA_KEYCLOAK_CLIENT_ID` | Cliente **público** de Keycloak para el token del widget (en pre: `dataverse-client-public`). Sin él, el widget queda como invitado. |
+| `dataverse.ui.platica.keycloak-client-id` | `DATAVERSE_UI_PLATICA_KEYCLOAK_CLIENT_ID` | Cliente **público** de Keycloak para el token del widget (en DEV: `dataverse-client-public`). Sin él, el widget queda como invitado. |
 | `dataverse.ui.platica.profile-url` | `DATAVERSE_UI_PLATICA_PROFILE_URL` | Enlace "Ver perfil". Por defecto `https://platica-web-pre.rediris.es/es/mi-cuenta`. |
 
 La URL de Keycloak y el realm **no se configuran aparte**: se obtienen de
@@ -54,19 +54,19 @@ La URL de Keycloak y el realm **no se configuran aparte**: se obtienen de
 | Opción | Uso |
 |---|---|
 | `dataverse.ui.locale-cookie-name` / `DATAVERSE_UI_LOCALE_COOKIE_NAME` | Nombre de la cookie de idioma: **`PLATICA_lang`**. |
-| `dataverse.ui.locale-cookie-domain` / `DATAVERSE_UI_LOCALE_COOKIE_DOMAIN` | Dominio compartido de la cookie (en pre: `rediris.es`). El script solo lo usa si la página está bajo ese dominio. |
+| `dataverse.ui.locale-cookie-domain` / `DATAVERSE_UI_LOCALE_COOKIE_DOMAIN` | Dominio compartido de la cookie (en DEV: `rediris.es`). El script solo lo usa si la página está bajo ese dominio. |
 | `:Languages` (setting de BD) | Idiomas que ofrece el widget, en el mismo orden. |
 | `:NavbarGuidesUrl`, `:NavbarSupportUrl` (settings de BD) | Enlaces "Guía de usuario" y "Soporte". |
 | `DATAVERSE_FEATURE_API_BEARER_AUTH` | Necesario para que core-admon pueda consultar las notificaciones de Dataverse con el token del usuario. |
 | `-Ddataverse.lang.directory` | Carpeta de traducciones. Incluir la clave nueva `header.platica.profile` (es/gl: "Ver perfil", eu: "Ikusi profila", ca: "Veure el perfil"). |
 
-## Lista de comprobación por entorno (PRE, STAGING, PROD)
+## Lista de comprobación por entorno (DEV, PRE, PRO)
 
 Cada entorno usa sus propias URL. `<dataverse>` es la URL pública de Dataverse en ese entorno
-(en pre, `https://platica-repo-pre.rediris.es`).
+(en DEV, `https://platica-repo-pre.rediris.es`).
 
 **Keycloak (realm de PLATICA)**
-- Cliente **público** (sin secreto), flujo estándar y PKCE `S256` (en pre: `dataverse-client-public`).
+- Cliente **público** (sin secreto), flujo estándar y PKCE `S256` (en DEV: `dataverse-client-public`).
   - *Valid redirect URIs*: `<dataverse>/*`
   - *Web origins*: `<dataverse>`
   - No sirve el cliente confidencial de Dataverse (`dataverse-client`): su secreto no puede ir al navegador.
@@ -89,12 +89,12 @@ Cada entorno usa sus propias URL. `<dataverse>` es la URL pública de Dataverse 
 **Otras aplicaciones**
 - PLATICA web y OpenCDMP escriben `PLATICA_lang` en el mismo dominio compartido.
 
-## PRE
+## DEV
 
-Valores de pre:
+Valores de DEV:
 
 ```bash
-# Settings de base de datos (afectan a la BD compartida de pre; los ejecuta quien administra pre)
+# Settings de base de datos (afectan a la BD compartida de DEV; los ejecuta quien administra DEV)
 curl -X PUT -d 'https://platica-web-pre.rediris.es/es/documentacion/' http://localhost:8080/api/admin/settings/:NavbarGuidesUrl
 curl -X PUT -d 'https://platica-web-pre.rediris.es/es/contacto/'      http://localhost:8080/api/admin/settings/:NavbarSupportUrl
 ```
@@ -107,12 +107,12 @@ DATAVERSE_UI_LOCALE_COOKIE_NAME: "PLATICA_lang"
 DATAVERSE_UI_LOCALE_COOKIE_DOMAIN: "rediris.es"
 ```
 
-Estado en pre (2026-11-11):
-- !Ojo! Dataverse pre está en la versión **6.10.1**; esta rama parte de una versión posterior de `develop-dialnet`, así que al desplegarla Flyway aplicará migraciones nuevas en la BD de pre.
+Estado en DEV (2026-11-11):
+- !Ojo! Dataverse de DEV está en la versión **6.10.1**; esta rama parte de una versión posterior de `develop-dialnet`, así que al desplegarla Flyway aplicará migraciones nuevas en la BD de DEV.
 
 ## Versión del widget
 
-Se usa **v1.0.0**, la misma que OpenCDMP y la única publicada en pre (el alias `latest` del SAS es una
+Se usa **v1.0.0**, la misma que OpenCDMP y la única publicada en DEV (el alias `latest` del SAS es una
 compilación anterior a v1.0.0 y no debe usarse). Para comprobar si una versión está publicada:
 
 ### Paso a v1.0.2
@@ -123,14 +123,14 @@ En Dataverse es solo un cambio de configuración (`navbar-script-url`), pero req
    con una ruta relativa (`<dataverse>/core-admon-api/...`) en lugar de la dirección absoluta de v1.0.0.
 3. **Cookie de idioma.** v1.0.2 escribe su propia `PLATICA_lang`, con dominio compartido solo bajo
    `stage.platica.gob.es` y `platica.gob.es`; en cualquier otro host (p. ej. `*.rediris.es`) la escribe
-   solo para ese host. En pre convivirían dos cookies `PLATICA_lang` y el idioma podría cambiar de forma
+   solo para ese host. En DEV convivirían dos cookies `PLATICA_lang` y el idioma podría cambiar de forma
    imprevisible. Bajo `platica.gob.es` no hay problema.
 4. Cambiar OpenCDMP y Dataverse a la vez, para que la cabecera se comporte igual en ambas.
 
 ## Desarrollo local
 
 - Activar el widget en `docker-compose-dev.yml` (fichero local, no se commitea) con las mismas variables
-  de entorno que en pre.
+  de entorno que en DEV.
 - **core-admon no permite CORS desde `http://localhost:8080`**: en local el widget se queda como
   invitado (y aparece el enlace alternativo de cierre de sesión). Para probar el estado con sesión,
   usar una ventana de Chrome desechable sin seguridad web, **solo para localhost**, y cerrarla al terminar:

@@ -639,6 +639,8 @@ div.headerless-table .ui-datatable-tablewrapper table > thead {display:none;}
 /* -------- POPUP -------- */
 div.ui-dialog.smallPopUp {max-width:600px;}
 div.ui-dialog.largePopUp {min-width:60%; max-width:80%; max-height:80%; overflow-y:scroll;}
+/* PLATICA: "Edit Access" without its second question keeps the width it has with it (its long answers reach max-width) */
+div.ui-dialog.largePopUp.platica-wide-popup {width:80%;}
 div.ui-dialog .ui-datatable-scrollable table {table-layout: auto !important;}
 div.ui-dialog .ui-datatable-scrollable table colgroup col {max-width:1000px;}
 .ui-dialog.ui-widget.ui-widget-content {min-width:600px;}

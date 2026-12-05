@@ -602,7 +602,7 @@
                                                                 <f:param name="id" value="#{dataverse.id}" />
                                                             </h:link>
                                                         </li>
-                                                        <li>
+                                                        <li jsf:rendered="#{!settingsWrapper.platicaManageUsersExternal}">
                                                             <h:link id="manageGroups" styleClass="ui-commandlink ui-widget" outcome="manage-groups">
                                                                 <h:outputText value="#{bundle['dataverse.option.dataverseGroups']}" />
                                                                 <f:param name="dataverseId" value="#{dataverse.id}" />

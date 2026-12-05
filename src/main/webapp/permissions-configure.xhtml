@@ -20,6 +20,8 @@
         </div>
     </div>
 
+    <!-- PLATICA: with lock-default-contributor-role the question is hidden and Contributor is always saved -->
+    <ui:fragment rendered="#{!managePermissionsPage.defaultContributorRoleLocked}">
     <div class="form-group">
         <label for="contributorRadios">
             #{bundle['dataverse.permissions.Q2']}
@@ -54,5 +56,6 @@
             </div>
             </ui:fragment>
         </div>              
-    </div>    
+    </div>
+    </ui:fragment>
 </ui:composition>

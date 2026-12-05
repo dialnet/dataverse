@@ -22,6 +22,7 @@ import edu.harvard.iq.dataverse.engine.command.impl.RevokeRoleCommand;
 import edu.harvard.iq.dataverse.engine.command.impl.UpdateDataverseDefaultContributorRoleCommand;
 import edu.harvard.iq.dataverse.util.BundleUtil;
 import edu.harvard.iq.dataverse.util.JsfHelper;
+import edu.harvard.iq.dataverse.util.PlaticaNavbarUtil;
 import static edu.harvard.iq.dataverse.util.JsfHelper.JH;
 import edu.harvard.iq.dataverse.util.StringUtil;
 import edu.harvard.iq.dataverse.util.SystemConfig;
@@ -342,7 +343,12 @@ public class ManagePermissionsPage implements java.io.Serializable {
     }
 
 
+    public boolean isDefaultContributorRoleLocked() {
+        return PlaticaNavbarUtil.isLockDefaultContributorRole();
+    }
+
     public void saveConfiguration(ActionEvent e) {
+        defaultContributorRoleAlias = PlaticaNavbarUtil.defaultContributorRoleToSave(isDefaultContributorRoleLocked(), defaultContributorRoleAlias);
         // Set role (if any) for authenticatedUsers
         DataverseRole roleToAssign = null;
         List<String> contributorRoles = Arrays.asList(DataverseRole.FULL_CONTRIBUTOR, DataverseRole.DV_CONTRIBUTOR, DataverseRole.DS_CONTRIBUTOR);
@@ -421,7 +427,18 @@ public class ManagePermissionsPage implements java.io.Serializable {
     }
 
     public List<RoleAssignee> completeRoleAssignee( String query ) {
-        return roleAssigneeService.filterRoleAssignees(query, dvObject, roleAssignSelectedRoleAssignees);
+        List<RoleAssignee> found = roleAssigneeService.filterRoleAssignees(query, dvObject, roleAssignSelectedRoleAssignees);
+        return PlaticaNavbarUtil.isHideGlobalGroups() ? PlaticaNavbarUtil.withoutGlobalGroups(found) : found;
+    }
+
+    /**
+     * Roles listed in the "Roles" panel and offered in the "Assign Roles to Users/Groups" dialog: the available roles,
+     * without the built-in ones when dataverse.ui.platica.hide-builtin-roles is on. The assignments table keeps using
+     * {@link #getAvailableRoles()}, so existing assignments of built-in roles stay visible (and can be removed).
+     */
+    public List<DataverseRole> getDisplayedRoles() {
+        List<DataverseRole> roles = getAvailableRoles();
+        return PlaticaNavbarUtil.isHideBuiltinRoles() ? PlaticaNavbarUtil.withoutBuiltinRoles(roles) : roles;
     }
 
     public List<DataverseRole> getAvailableRoles() {
@@ -516,8 +533,21 @@ public class ManagePermissionsPage implements java.io.Serializable {
             logger.info("** SELECTED role asignees is null");
             selectedRoleAssigneesList = new LinkedList<>();
         }
+        DataverseRole role = roleService.find(selectedRoleId);
+        if (PlaticaNavbarUtil.isHideBuiltinRoles() && role != null && role.getOwner() == null) {
+            // Built-in roles are not offered in the dialog; refuse them if submitted anyway
+            logger.warning("Refused to assign built-in role " + role.getAlias() + ": dataverse.ui.platica.hide-builtin-roles is on");
+            JH.addMessage(FacesMessage.SEVERITY_ERROR, BundleUtil.getStringFromBundle("permission.roleNotAbleToBeAssigned"));
+            return;
+        }
+        if (PlaticaNavbarUtil.isHideGlobalGroups() && selectedRoleAssigneesList.stream().anyMatch(PlaticaNavbarUtil::isGlobalGroup)) {
+            // Global groups are not offered in the dialog; refuse them if submitted anyway
+            logger.warning("Refused to assign a role to a global group: dataverse.ui.platica.hide-global-groups is on");
+            JH.addMessage(FacesMessage.SEVERITY_ERROR, BundleUtil.getStringFromBundle("permission.roleNotAbleToBeAssigned"));
+            return;
+        }
         for (RoleAssignee roleAssignee : selectedRoleAssigneesList) {
-            assignRole(roleAssignee, roleService.find(selectedRoleId));
+            assignRole(roleAssignee, role);
         }
         roleAssignments = initRoleAssignments();
     }

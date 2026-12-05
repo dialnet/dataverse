@@ -17,6 +17,7 @@ import edu.harvard.iq.dataverse.userdata.UserListMaker;
 import edu.harvard.iq.dataverse.userdata.UserListResult;
 import edu.harvard.iq.dataverse.util.BundleUtil;
 import edu.harvard.iq.dataverse.util.JsfHelper;
+import edu.harvard.iq.dataverse.util.PlaticaNavbarUtil;
 import java.text.NumberFormat;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -77,6 +78,9 @@ public class DashboardUsersPage implements java.io.Serializable {
     }
 
     public String init() {
+        if (PlaticaNavbarUtil.isManageUsersExternal()) {
+            return permissionsWrapper.notFound(); // users are managed in PLATICA's central administration
+        }
         if ((session.getUser() != null) && (session.getUser().isAuthenticated()) && (session.getUser().isSuperuser())) {
             authUser = (AuthenticatedUser) session.getUser();
             userListMaker = new UserListMaker(userService);

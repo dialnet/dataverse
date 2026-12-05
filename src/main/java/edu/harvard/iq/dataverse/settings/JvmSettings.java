@@ -295,9 +295,15 @@ public enum JvmSettings {
     UI_LOCALE_COOKIE_DOMAIN(SCOPE_UI, "locale-cookie-domain"),
     // UI: PLATICA common header widget (navbar-root)
     SCOPE_UI_PLATICA(SCOPE_UI, "platica"),
+    UI_PLATICA_HIDE_BUILTIN_ROLES(SCOPE_UI_PLATICA, "hide-builtin-roles"), // Roles panel lists only custom roles
+    UI_PLATICA_HIDE_GLOBAL_GROUPS(SCOPE_UI_PLATICA, "hide-global-groups"), // Assign Roles: only users and explicit groups
+    UI_PLATICA_LOCK_DEFAULT_CONTRIBUTOR_ROLE(SCOPE_UI_PLATICA, "lock-default-contributor-role"), // Edit Access: Contributor only
     UI_PLATICA_NAVBAR_SCRIPT_URL(SCOPE_UI_PLATICA, "navbar-script-url"),
     UI_PLATICA_PROFILE_URL(SCOPE_UI_PLATICA, "profile-url"),
+    UI_PLATICA_MANAGE_USERS_URL(SCOPE_UI_PLATICA, "manage-users-url"), // Dashboard "Manage Users" button target
     UI_PLATICA_KEYCLOAK_CLIENT_ID(SCOPE_UI_PLATICA, "keycloak-client-id"),
+    // Role given to whoever creates a collection (role alias; empty = built-in admin)
+    UI_PLATICA_CREATOR_ROLE_ALIAS(SCOPE_UI_PLATICA, "creator-role-alias"),
 
     // PLATICA (non-UI) SETTINGS
     SCOPE_PLATICA(PREFIX, "platica"),
